@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:11 chibi-cat-corner -->
+<!-- ver:12 news-panel -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -97,8 +97,28 @@
   .todo td.chk { text-align: center; width: 34px; color: var(--gold); cursor: none; user-select: none; }
   .todo td.done { text-decoration: line-through; opacity: .5; }
 
-  /* ---------- 像素小猫画布（全屏，躲在字幕后面） ---------- */
-  #cat-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  /* ---------- 实时新闻（右下角） ---------- */
+  .news {
+    position: absolute;
+    right: 40px;
+    bottom: 40px;
+    z-index: 2;
+    width: 320px;
+    background: rgba(0,0,0,.55);
+    border: 1px solid rgba(255,217,138,.4);
+    border-radius: 14px;
+    padding: 12px 16px 10px;
+    color: #fff;
+    font-size: 15px;
+  }
+  #news-title { color: var(--gold); font-size: 19px; letter-spacing: 3px; margin-bottom: 3px; text-shadow: 0 0 12px rgba(255,217,138,.35); }
+  #news-time { font-size: 11px; color: rgba(255,255,255,.45); margin-bottom: 8px; letter-spacing: 1px; }
+  #news-list { list-style: none; max-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,217,138,.4) transparent; }
+  #news-list li { display: flex; align-items: baseline; padding: 4.5px 0; border-bottom: 1px solid rgba(255,255,255,.07); white-space: nowrap; }
+  #news-list a { color: rgba(255,255,255,.92); text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+  #news-list li:last-child { border-bottom: none; }
+  .rk { color: rgba(255,255,255,.5); min-width: 22px; margin-right: 8px; text-align: right; }
+  .rk.top { color: var(--gold); }
 </style>
 </head>
 <body>
@@ -143,7 +163,11 @@
     <tr><td class="chk">▢</td><td class="it"></td></tr>
   </table>
 
-  <canvas id="cat-canvas"></canvas>
+  <div class="news">
+    <div id="news-title">📰 实时热搜</div>
+    <div id="news-time">加载中…</div>
+    <ul id="news-list"><li>新闻加载中…</li></ul>
+  </div>
 
   <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
 
@@ -302,228 +326,38 @@ STAR_POS.forEach((p, i) => {
   starsBox.appendChild(s);
 });
 
-/* ================= Q版猫咪（活动范围：右下角） ================= */
-const CC = document.getElementById('cat-canvas');
-const C = CC.getContext('2d');
-function resizeCat() { CC.width = window.innerWidth; CC.height = window.innerHeight; }
-resizeCat();
-window.addEventListener('resize', resizeCat);
+/* ================= 实时新闻（右下角，每 90 秒刷新并轮换平台） ================= */
+const NEWS_SOURCES = [
+  { id: 'KqndgxeLl9', name: '微博热搜' },
+  { id: 'mproPpoq6O', name: '知乎热榜' },
+  { id: 'Jb0vmloB1G', name: '百度热搜' },
+];
+let newsIdx = Math.floor(Math.random() * NEWS_SOURCES.length);
 
-const ORANGE = '#f0a04b', ORANGE2 = '#d97f2e', CREAM = '#ffe8d0', DARK = '#2b1d12', PINKA = '#f290b0';
-
-let catX = 1100, catY = 600;
-let catState = 'walk';   // walk | sit | hop
-let stateT = 0;
-let tx = 1150, ty = 590;
-let facing = 1;
-let hopBaseY = 0;
-const hearts = [];
-let prevNow = performance.now();
-
-// 右下角活动区域（避开字幕和底部文字）
-function cornerRegion() {
-  const pr = document.getElementById('praise').getBoundingClientRect();
-  return {
-    x0: Math.min(pr.right + 50, CC.width * 0.74),
-    x1: CC.width - 90,
-    y0: Math.min(pr.bottom + 40, CC.height * 0.68),
-    y1: CC.height - 80,
-  };
-}
-
-function newTarget(r) {
-  tx = r.x0 + Math.random() * (r.x1 - r.x0);
-  ty = r.y0 + Math.random() * (r.y1 - r.y0);
-}
-
-function drawChibiCat(x, y, facing, runPhase, sit, blink, t) {
-  C.save();
-  C.translate(Math.round(x), Math.round(y));
-  if (facing < 0) C.scale(-1, 1);
-  const sway = Math.sin(t * 4) * (sit ? 2 : 4);
-
-  // 尾巴（甩动）
-  C.strokeStyle = ORANGE;
-  C.lineWidth = 11;
-  C.lineCap = 'round';
-  C.beginPath();
-  C.moveTo(-20, -34);
-  C.quadraticCurveTo(-44, -40 + sway, -34, -62 + sway * 1.6);
-  C.stroke();
-  C.fillStyle = ORANGE2;
-  C.beginPath();
-  C.arc(-34, -62 + sway * 1.6, 7, 0, Math.PI * 2);
-  C.fill();
-
-  // 小短腿（走路交替）
-  const leg = Math.round(Math.sin(runPhase) * 3);
-  C.fillStyle = ORANGE2;
-  const legH = sit ? 4 : 7;
-  C.beginPath();
-  C.ellipse(-12, -6 + leg * 0.4, 7, legH, 0, 0, Math.PI * 2);
-  C.fill();
-  C.beginPath();
-  C.ellipse(10, -6 - leg * 0.4, 7, legH, 0, 0, Math.PI * 2);
-  C.fill();
-
-  // 身体
-  C.fillStyle = ORANGE;
-  C.beginPath();
-  C.ellipse(0, -30, 27, 21, 0, 0, Math.PI * 2);
-  C.fill();
-  // 肚皮
-  C.fillStyle = CREAM;
-  C.beginPath();
-  C.ellipse(5, -22, 15, 13, 0, 0, Math.PI * 2);
-  C.fill();
-  // 背部条纹
-  C.strokeStyle = ORANGE2;
-  C.lineWidth = 4;
-  C.beginPath();
-  C.arc(0, -30, 24, Math.PI * 1.05, Math.PI * 1.55);
-  C.stroke();
-
-  // 大脑袋（Q 版比例）
-  C.fillStyle = ORANGE;
-  C.beginPath();
-  C.arc(16, -52, 24, 0, Math.PI * 2);
-  C.fill();
-  C.strokeStyle = ORANGE2;
-  C.lineWidth = 3.5;
-  C.beginPath();
-  C.arc(14, -54, 21, Math.PI * 1.1, Math.PI * 1.7);
-  C.stroke();
-
-  // 耳朵（会抖动）
-  const tw = Math.sin(t * 6) * (sit ? 1.5 : 0);
-  for (const [ex, dir] of [[4, -1], [24, 1]]) {
-    C.fillStyle = ORANGE;
-    C.beginPath();
-    C.moveTo(ex - 7, -62);
-    C.lineTo(ex + 1 + tw * dir, -86);
-    C.lineTo(ex + 9, -62);
-    C.closePath();
-    C.fill();
-    C.fillStyle = PINKA;
-    C.beginPath();
-    C.moveTo(ex - 3, -64);
-    C.lineTo(ex + 1 + tw * dir, -80);
-    C.lineTo(ex + 5, -64);
-    C.closePath();
-    C.fill();
+async function loadNews() {
+  const src = NEWS_SOURCES[newsIdx];
+  const list = document.getElementById('news-list');
+  const titleEl = document.getElementById('news-title');
+  const timeEl = document.getElementById('news-time');
+  titleEl.textContent = '📰 ' + src.name;
+  try {
+    const r = await fetch('https://api.codelife.cc/api/top/list?id=' + src.id + '&lang=cn', { cache: 'no-store' });
+    const j = await r.json();
+    const items = (j.data || []).slice(0, 7);
+    if (!items.length) throw new Error('empty');
+    list.innerHTML = items.map((it, i) => {
+      const url = it.url || it.mobileUrl || 'https://s.weibo.com/weibo?q=' + encodeURIComponent(it.title);
+      return '<li><span class="rk' + (i < 3 ? ' top' : '') + '">' + (i + 1) +
+             '</span><a href="' + url + '" target="_blank" rel="noopener">' + it.title + '</a></li>';
+    }).join('');
+    timeEl.textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    newsIdx = (newsIdx + 1) % NEWS_SOURCES.length;
+  } catch (e) {
+    list.innerHTML = '<li>加载失败，正在重试…</li>';
   }
-
-  // 眼睛（眨眼睛）
-  if (blink) {
-    C.strokeStyle = DARK;
-    C.lineWidth = 2.5;
-    C.lineCap = 'round';
-    C.beginPath(); C.moveTo(6, -56); C.quadraticCurveTo(10, -52, 14, -56); C.stroke();
-    C.beginPath(); C.moveTo(18, -56); C.quadraticCurveTo(22, -52, 26, -56); C.stroke();
-  } else {
-    for (const ex of [10, 22]) {
-      C.fillStyle = DARK;
-      C.beginPath(); C.ellipse(ex, -56, 4.5, 6, 0, 0, Math.PI * 2); C.fill();
-      C.fillStyle = '#ffffff';
-      C.beginPath(); C.arc(ex - 1.5, -58.5, 1.8, 0, Math.PI * 2); C.fill();
-    }
-  }
-  // 鼻子 + 嘴
-  C.fillStyle = PINKA;
-  C.beginPath();
-  C.moveTo(14, -50); C.lineTo(18, -50); C.lineTo(16, -46.5); C.closePath();
-  C.fill();
-  C.strokeStyle = DARK;
-  C.lineWidth = 1.8;
-  C.beginPath();
-  C.moveTo(16, -46.5); C.quadraticCurveTo(13, -44, 10, -44);
-  C.moveTo(16, -46.5); C.quadraticCurveTo(19, -44, 22, -44);
-  C.stroke();
-  // 胡须
-  C.strokeStyle = 'rgba(43,29,18,.55)';
-  C.lineWidth = 1.4;
-  C.beginPath();
-  C.moveTo(-2, -50); C.lineTo(-15, -53);
-  C.moveTo(-2, -48); C.lineTo(-15, -48);
-  C.moveTo(-2, -46); C.lineTo(-15, -43);
-  C.moveTo(32, -50); C.lineTo(45, -53);
-  C.moveTo(32, -48); C.lineTo(45, -48);
-  C.moveTo(32, -46); C.lineTo(45, -43);
-  C.stroke();
-  // 腮红
-  C.fillStyle = 'rgba(255,150,170,.35)';
-  C.beginPath(); C.arc(2, -46, 3.2, 0, Math.PI * 2); C.fill();
-  C.beginPath(); C.arc(30, -46, 3.2, 0, Math.PI * 2); C.fill();
-
-  C.restore();
 }
-
-function catFrame(now) {
-  const dt = Math.min(0.05, (now - prevNow) / 1000);
-  prevNow = now;
-  C.clearRect(0, 0, CC.width, CC.height);
-  stateT += dt;
-  const t = now / 1000;
-  const r = cornerRegion();
-
-  let runPhase = 0, sit = false, hopY = 0;
-
-  if (catState === 'walk') {
-    const dx = tx - catX, dy = ty - catY;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 10) {
-      const roll = Math.random();
-      if (roll < 0.3) { catState = 'sit'; stateT = 0; }
-      else if (roll < 0.5) {
-        catState = 'hop'; stateT = 0;
-        hopBaseY = catY;
-        facing = Math.random() < 0.5 ? -1 : 1;
-      } else newTarget(r);
-    } else {
-      const sp = 55;
-      catX += (dx / dist) * sp * dt;
-      catY += (dy / dist) * sp * dt;
-      facing = dx < 0 ? -1 : 1;
-      runPhase = t * 16;
-    }
-  } else if (catState === 'sit') {
-    sit = true;
-    facing = -1;   // 坐着看向屏幕中间（瞧着你）
-    if (stateT > 2.8) { catState = 'walk'; stateT = 0; newTarget(r); }
-  } else {         // hop
-    if (stateT > 0.55) {
-      catState = 'walk'; stateT = 0; newTarget(r);
-    }
-    hopY = -Math.sin(Math.min(1, stateT / 0.55) * Math.PI) * 26;
-    if (stateT < 0.05 && hearts.length < 3) {
-      hearts.push({ x: catX + 10 * facing, y: catY - 40, vx: 8 * facing, vy: -30, life: 1 });
-    }
-  }
-
-  // 爱心粒子
-  for (let i = hearts.length - 1; i >= 0; i--) {
-    const h = hearts[i];
-    h.life -= dt * 1.1;
-    h.vy += 30 * dt;
-    h.x += h.vx * dt;
-    h.y += h.vy * dt;
-    if (h.life <= 0) { hearts.splice(i, 1); continue; }
-    C.globalAlpha = Math.max(0, h.life);
-    C.fillStyle = '#f290b0';
-    C.font = '14px serif';
-    C.fillText('♥', h.x, h.y);
-    C.globalAlpha = 1;
-  }
-
-  // 始终约束在右下角区域内
-  catX = Math.max(r.x0, Math.min(r.x1, catX));
-  catY = Math.max(r.y0, Math.min(r.y1, catY));
-
-  const blink = (t % 3.2) < 0.12;
-  drawChibiCat(catX, catY + hopY, facing, runPhase, sit, blink, t);
-  requestAnimationFrame(catFrame);
-}
-requestAnimationFrame(catFrame);
+loadNews();
+setInterval(loadNews, 90000);
 </script>
 </body>
 </html>
