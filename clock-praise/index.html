@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:3 dim-bokeh -->
+<!-- ver:4 todo-table -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -58,19 +58,41 @@
   #praise {
     font-size: 42px; line-height: 1.75; letter-spacing: 3px; color: #fff;
     text-shadow: 0 0 30px rgba(255,255,255,.4);
-    animation: fadeCycle 30s ease-in-out infinite;
+    opacity: 1;
+    transition: opacity .45s ease;
   }
-  @keyframes fadeCycle {
-    0%   { opacity: 0; }
-    16%  { opacity: 1; }
-    72%  { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  #day-note { font-size: 18px; color: rgba(255,255,255,.45); letter-spacing: 4px; }
 
   /* ---------- 底部 ---------- */
   .footer { position: absolute; bottom: 86px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.62); font-size: 20px; letter-spacing: 4px; z-index: 2; }
   .footer .heart { color: var(--gold); }
+
+  /* ---------- 代办清单表格（左下角，不遮挡任何元素） ---------- */
+  .todo {
+    position: absolute;
+    left: 64px;
+    bottom: 110px;
+    z-index: 2;
+    border-collapse: collapse;
+    color: rgba(255,255,255,.9);
+    font-size: 20px;
+    letter-spacing: 1px;
+    background: rgba(0,0,0,.35);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .todo th, .todo td {
+    border: 1px solid rgba(255,217,138,.35);
+    padding: 8px 16px;
+  }
+  .todo th {
+    color: var(--gold);
+    font-size: 22px;
+    letter-spacing: 4px;
+    background: rgba(255,217,138,.1);
+    text-shadow: 0 0 14px rgba(255,217,138,.4);
+  }
+  .todo td.chk { text-align: center; width: 34px; color: var(--gold); cursor: pointer; user-select: none; }
+  .todo td.done { text-decoration: line-through; opacity: .5; }
 </style>
 </head>
 <body>
@@ -99,8 +121,15 @@
     <div class="header">✦ 致 最 好 的 你 ✦</div>
     <div class="divider">· · ·</div>
     <div id="praise">你笑起来的样子，像藏了一整个春天</div>
-    <div id="day-note"></div>
   </div>
+
+  <table class="todo">
+    <tr><th colspan="2">✦ 代办清单 ✦</th></tr>
+    <tr><td class="chk">▢</td><td>喝一杯温水</td></tr>
+    <tr><td class="chk">▢</td><td>站起来活动一下</td></tr>
+    <tr><td class="chk">▢</td><td>给家人打个电话</td></tr>
+    <tr><td class="chk">▢</td><td>早点睡觉</td></tr>
+  </table>
 
   <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
 
@@ -195,18 +224,31 @@ const praiseEl = document.getElementById('praise');
 let praiseIdx = Math.floor(Math.random() * PRAISES.length);
 praiseEl.textContent = PRAISES[praiseIdx];
 
-// 每 30 秒换一句，并重启动画（从消失→渐渐浮现）
-function nextPraise() {
-  praiseIdx = (praiseIdx + 1) % PRAISES.length;
-  praiseEl.textContent = PRAISES[praiseIdx];
-  praiseEl.style.animation = 'none';
-  void praiseEl.offsetWidth; // 强制回流，重启动画
-  praiseEl.style.animation = '';
+// 显示 2 秒 → 调暗消失 → 换下一句 → 再渐渐浮现
+function cyclePraise() {
+  praiseEl.style.opacity = '0';
+  setTimeout(() => {
+    praiseIdx = (praiseIdx + 1) % PRAISES.length;
+    praiseEl.textContent = PRAISES[praiseIdx];
+    praiseEl.style.opacity = '1';
+    setTimeout(cyclePraise, 2000);
+  }, 460);
 }
-setInterval(nextPraise, 30000);
+setTimeout(cyclePraise, 2000);
 
-document.getElementById('day-note').textContent =
-  '每 30 秒换一句 · 共 ' + PRAISES.length + ' 句夸夸';
+// 代办清单：点小格子打勾
+document.querySelectorAll('.todo td.chk').forEach((cell) => {
+  cell.addEventListener('click', () => {
+    const text = cell.parentElement.querySelector('td:last-child');
+    if (cell.textContent === '▢') {
+      cell.textContent = '✓';
+      text.classList.add('done');
+    } else {
+      cell.textContent = '▢';
+      text.classList.remove('done');
+    }
+  });
+});
 
 /* ================= 实时天气（open-meteo，北京坐标可改） ================= */
 const LAT = 39.9042, LON = 116.4074; // 北京；改成你的城市坐标即可
