@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
+<!-- ver:3 dim-bokeh -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -17,13 +18,13 @@
     position: relative;
   }
 
-  /* ---------- 光斑 bokeh ---------- */
-  .bokeh { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .42; animation: drift 26s ease-in-out infinite alternate; }
+  /* ---------- 光斑 bokeh（已调暗） ---------- */
+  .bokeh { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .16; animation: drift 26s ease-in-out infinite alternate; }
   .b1 { width: 340px; height: 340px; left: -80px; top: -60px;  background: #5a4fd0; }
   .b2 { width: 300px; height: 300px; right: -60px; top: 26%;  background: #8a5fd0; animation-delay: -6s; }
   .b3 { width: 380px; height: 380px; left: 12%; bottom: -120px; background: #3a3fae; animation-delay: -12s; }
-  .b4 { width: 260px; height: 260px; right: 20%; bottom: 14%; background: #d08a3a; opacity: .28; animation-delay: -18s; }
-  .b5 { width: 220px; height: 220px; left: 42%; top: 8%; background: #6a4fc0; opacity: .3; animation-delay: -3s; }
+  .b4 { width: 260px; height: 260px; right: 20%; bottom: 14%; background: #d08a3a; opacity: .1; animation-delay: -18s; }
+  .b5 { width: 220px; height: 220px; left: 42%; top: 8%; background: #6a4fc0; opacity: .12; animation-delay: -3s; }
   @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,-30px) scale(1.15); } }
 
   /* ---------- 相框 ---------- */
