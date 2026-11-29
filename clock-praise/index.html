@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:7 bigger-todo -->
+<!-- ver:8 todo-compact -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -80,7 +80,7 @@
     border-radius: 12px;
     overflow: hidden;
   }
-  .todo td { height: 34px; }
+  .todo td { height: 30px; padding: 6px 16px; }
   .todo td.it { min-width: 150px; }
   .todo th, .todo td {
     border: 1px solid rgba(255,217,138,.35);
@@ -288,7 +288,7 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' +
 
 /* ================= 星星 ================= */
 const starsBox = document.getElementById('stars');
-const STAR_POS = [[90,180],[940,420],[120,760],[950,900],[70,1200],[1010,1260],
+const STAR_POS = [[160,54],[940,420],[120,760],[950,900],[70,1200],[1010,1260],
                   [180,1500],[900,1550],[560,90],[520,420],[330,1800],[760,1840]];
 STAR_POS.forEach((p, i) => {
   const s = document.createElement('span');
