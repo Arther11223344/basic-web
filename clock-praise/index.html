@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:13 cursor-none-global -->
+<!-- ver:14 praise-wrap -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -61,6 +61,9 @@
     text-shadow: 0 0 30px rgba(255,255,255,.4);
     opacity: 1;
     transition: opacity .45s ease;
+    max-width: min(620px, 48vw);
+    text-align: center;
+    overflow-wrap: break-word;
   }
 
   /* ---------- 底部 ---------- */
