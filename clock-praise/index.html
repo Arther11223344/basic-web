@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:10 cursor-none-bokeh1 -->
+<!-- ver:11 chibi-cat-corner -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -302,58 +302,159 @@ STAR_POS.forEach((p, i) => {
   starsBox.appendChild(s);
 });
 
-/* ================= 像素小猫（跑来跑去 + 躲字幕探头） ================= */
+/* ================= Q版猫咪（活动范围：右下角） ================= */
 const CC = document.getElementById('cat-canvas');
 const C = CC.getContext('2d');
 function resizeCat() { CC.width = window.innerWidth; CC.height = window.innerHeight; }
 resizeCat();
 window.addEventListener('resize', resizeCat);
 
-const ORANGE = '#e8983c', ORANGE2 = '#c97a28', WHITEF = '#f5ede0', PINK = '#e88a9a', EYE = '#57c04a';
+const ORANGE = '#f0a04b', ORANGE2 = '#d97f2e', CREAM = '#ffe8d0', DARK = '#2b1d12', PINKA = '#f290b0';
 
-let catX = 120, catVx = 120, catDir = 1;
-let catState = 'run';   // run | rise | peek | down
-let catStateT = 0;
-let peekX = 600;
-let nextPeekAt = 7 + Math.random() * 4;
+let catX = 1100, catY = 600;
+let catState = 'walk';   // walk | sit | hop
+let stateT = 0;
+let tx = 1150, ty = 590;
+let facing = 1;
+let hopBaseY = 0;
+const hearts = [];
 let prevNow = performance.now();
 
-function drawCat(x, y, facing, runPhase, tailPhase, blink) {
+// 右下角活动区域（避开字幕和底部文字）
+function cornerRegion() {
+  const pr = document.getElementById('praise').getBoundingClientRect();
+  return {
+    x0: Math.min(pr.right + 50, CC.width * 0.74),
+    x1: CC.width - 90,
+    y0: Math.min(pr.bottom + 40, CC.height * 0.68),
+    y1: CC.height - 80,
+  };
+}
+
+function newTarget(r) {
+  tx = r.x0 + Math.random() * (r.x1 - r.x0);
+  ty = r.y0 + Math.random() * (r.y1 - r.y0);
+}
+
+function drawChibiCat(x, y, facing, runPhase, sit, blink, t) {
   C.save();
   C.translate(Math.round(x), Math.round(y));
   if (facing < 0) C.scale(-1, 1);
-  const S = 4;
-  const leg = Math.round(Math.sin(runPhase) * 2);
-  const tail = Math.round(Math.sin(tailPhase) * 3);
-  const b = (gx, gy, w, h, col, ox = 0, oy = 0) => {
-    C.fillStyle = col; C.fillRect(gx * S + ox, gy * S + oy, w * S, h * S);
-  };
+  const sway = Math.sin(t * 4) * (sit ? 2 : 4);
 
-  // 尾巴（甩来甩去）
-  b(4, -5 + tail, 3, 1, ORANGE);
-  b(6, -6 + tail, 2, 1, ORANGE2);
+  // 尾巴（甩动）
+  C.strokeStyle = ORANGE;
+  C.lineWidth = 11;
+  C.lineCap = 'round';
+  C.beginPath();
+  C.moveTo(-20, -34);
+  C.quadraticCurveTo(-44, -40 + sway, -34, -62 + sway * 1.6);
+  C.stroke();
+  C.fillStyle = ORANGE2;
+  C.beginPath();
+  C.arc(-34, -62 + sway * 1.6, 7, 0, Math.PI * 2);
+  C.fill();
+
+  // 小短腿（走路交替）
+  const leg = Math.round(Math.sin(runPhase) * 3);
+  C.fillStyle = ORANGE2;
+  const legH = sit ? 4 : 7;
+  C.beginPath();
+  C.ellipse(-12, -6 + leg * 0.4, 7, legH, 0, 0, Math.PI * 2);
+  C.fill();
+  C.beginPath();
+  C.ellipse(10, -6 - leg * 0.4, 7, legH, 0, 0, Math.PI * 2);
+  C.fill();
+
   // 身体
-  b(-5, -6, 10, 6, ORANGE);
-  b(-4, -7, 7, 1, ORANGE2);        // 背部条纹
-  b(-5, -2, 9, 2, WHITEF);         // 肚皮
-  // 头（-5..0 列，-14..-8 行）
-  b(-5, -12, 6, 5, ORANGE);
-  b(-4, -14, 2, 2, ORANGE);        // 左耳
-  b(-1, -14, 2, 2, ORANGE);        // 右耳
-  b(-4, -14, 1, 1, PINK);          // 左耳内
-  b(-1, -14, 1, 1, PINK);          // 右耳内
-  b(-4, -10, 5, 2, WHITEF);        // 白色口鼻
-  if (blink) {
-    b(-3, -11, 1, 1, ORANGE2);
-    b(0, -11, 1, 1, ORANGE2);
-  } else {
-    b(-3, -11, 1, 1, EYE);         // 眼睛（瞧着你）
-    b(0, -11, 1, 1, EYE);
+  C.fillStyle = ORANGE;
+  C.beginPath();
+  C.ellipse(0, -30, 27, 21, 0, 0, Math.PI * 2);
+  C.fill();
+  // 肚皮
+  C.fillStyle = CREAM;
+  C.beginPath();
+  C.ellipse(5, -22, 15, 13, 0, 0, Math.PI * 2);
+  C.fill();
+  // 背部条纹
+  C.strokeStyle = ORANGE2;
+  C.lineWidth = 4;
+  C.beginPath();
+  C.arc(0, -30, 24, Math.PI * 1.05, Math.PI * 1.55);
+  C.stroke();
+
+  // 大脑袋（Q 版比例）
+  C.fillStyle = ORANGE;
+  C.beginPath();
+  C.arc(16, -52, 24, 0, Math.PI * 2);
+  C.fill();
+  C.strokeStyle = ORANGE2;
+  C.lineWidth = 3.5;
+  C.beginPath();
+  C.arc(14, -54, 21, Math.PI * 1.1, Math.PI * 1.7);
+  C.stroke();
+
+  // 耳朵（会抖动）
+  const tw = Math.sin(t * 6) * (sit ? 1.5 : 0);
+  for (const [ex, dir] of [[4, -1], [24, 1]]) {
+    C.fillStyle = ORANGE;
+    C.beginPath();
+    C.moveTo(ex - 7, -62);
+    C.lineTo(ex + 1 + tw * dir, -86);
+    C.lineTo(ex + 9, -62);
+    C.closePath();
+    C.fill();
+    C.fillStyle = PINKA;
+    C.beginPath();
+    C.moveTo(ex - 3, -64);
+    C.lineTo(ex + 1 + tw * dir, -80);
+    C.lineTo(ex + 5, -64);
+    C.closePath();
+    C.fill();
   }
-  b(-2, -9, 1, 1, PINK);           // 鼻子
-  // 腿（奔跑交替）
-  b(-4, 0, 2, 2, ORANGE2, leg, 0);
-  b(2, 0, 2, 2, ORANGE2, -leg, 0);
+
+  // 眼睛（眨眼睛）
+  if (blink) {
+    C.strokeStyle = DARK;
+    C.lineWidth = 2.5;
+    C.lineCap = 'round';
+    C.beginPath(); C.moveTo(6, -56); C.quadraticCurveTo(10, -52, 14, -56); C.stroke();
+    C.beginPath(); C.moveTo(18, -56); C.quadraticCurveTo(22, -52, 26, -56); C.stroke();
+  } else {
+    for (const ex of [10, 22]) {
+      C.fillStyle = DARK;
+      C.beginPath(); C.ellipse(ex, -56, 4.5, 6, 0, 0, Math.PI * 2); C.fill();
+      C.fillStyle = '#ffffff';
+      C.beginPath(); C.arc(ex - 1.5, -58.5, 1.8, 0, Math.PI * 2); C.fill();
+    }
+  }
+  // 鼻子 + 嘴
+  C.fillStyle = PINKA;
+  C.beginPath();
+  C.moveTo(14, -50); C.lineTo(18, -50); C.lineTo(16, -46.5); C.closePath();
+  C.fill();
+  C.strokeStyle = DARK;
+  C.lineWidth = 1.8;
+  C.beginPath();
+  C.moveTo(16, -46.5); C.quadraticCurveTo(13, -44, 10, -44);
+  C.moveTo(16, -46.5); C.quadraticCurveTo(19, -44, 22, -44);
+  C.stroke();
+  // 胡须
+  C.strokeStyle = 'rgba(43,29,18,.55)';
+  C.lineWidth = 1.4;
+  C.beginPath();
+  C.moveTo(-2, -50); C.lineTo(-15, -53);
+  C.moveTo(-2, -48); C.lineTo(-15, -48);
+  C.moveTo(-2, -46); C.lineTo(-15, -43);
+  C.moveTo(32, -50); C.lineTo(45, -53);
+  C.moveTo(32, -48); C.lineTo(45, -48);
+  C.moveTo(32, -46); C.lineTo(45, -43);
+  C.stroke();
+  // 腮红
+  C.fillStyle = 'rgba(255,150,170,.35)';
+  C.beginPath(); C.arc(2, -46, 3.2, 0, Math.PI * 2); C.fill();
+  C.beginPath(); C.arc(30, -46, 3.2, 0, Math.PI * 2); C.fill();
+
   C.restore();
 }
 
@@ -361,45 +462,65 @@ function catFrame(now) {
   const dt = Math.min(0.05, (now - prevNow) / 1000);
   prevNow = now;
   C.clearRect(0, 0, CC.width, CC.height);
-  catStateT += dt;
+  stateT += dt;
   const t = now / 1000;
+  const r = cornerRegion();
 
-  const pr = document.getElementById('praise').getBoundingClientRect();
-  const groundY = Math.min(640, window.innerHeight - 128);
-  const peekY = pr.top + 26;
+  let runPhase = 0, sit = false, hopY = 0;
 
-  let feetY = groundY;
-  if (catState === 'run') {
-    catX += catVx * catDir * dt;
-    if (catX < 90) { catX = 90; catDir = 1; }
-    if (catX > CC.width - 110) { catX = CC.width - 110; catDir = -1; }
-    if (catStateT > nextPeekAt && catX > 320 && catX < CC.width - 320) {
-      catState = 'rise'; catStateT = 0; peekX = catX;
+  if (catState === 'walk') {
+    const dx = tx - catX, dy = ty - catY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 10) {
+      const roll = Math.random();
+      if (roll < 0.3) { catState = 'sit'; stateT = 0; }
+      else if (roll < 0.5) {
+        catState = 'hop'; stateT = 0;
+        hopBaseY = catY;
+        facing = Math.random() < 0.5 ? -1 : 1;
+      } else newTarget(r);
+    } else {
+      const sp = 55;
+      catX += (dx / dist) * sp * dt;
+      catY += (dy / dist) * sp * dt;
+      facing = dx < 0 ? -1 : 1;
+      runPhase = t * 16;
     }
-  } else if (catState === 'rise') {
-    const k = Math.min(1, catStateT / 0.55);
-    feetY = groundY + (peekY - groundY) * (1 - Math.pow(1 - k, 3));
-    if (k >= 1) { catState = 'peek'; catStateT = 0; }
-  } else if (catState === 'peek') {
-    feetY = peekY + Math.sin(catStateT * 6) * 2.5;
-    if (catStateT > 2.4) { catState = 'down'; catStateT = 0; }
-  } else { // down
-    const k = Math.min(1, catStateT / 0.5);
-    feetY = peekY + (groundY - peekY) * k * k;
-    if (k >= 1) {
-      catState = 'run'; catStateT = 0;
-      catDir = Math.random() < 0.5 ? -1 : 1;
-      catVx = 110 + Math.random() * 60;
-      nextPeekAt = 6 + Math.random() * 5;
+  } else if (catState === 'sit') {
+    sit = true;
+    facing = -1;   // 坐着看向屏幕中间（瞧着你）
+    if (stateT > 2.8) { catState = 'walk'; stateT = 0; newTarget(r); }
+  } else {         // hop
+    if (stateT > 0.55) {
+      catState = 'walk'; stateT = 0; newTarget(r);
+    }
+    hopY = -Math.sin(Math.min(1, stateT / 0.55) * Math.PI) * 26;
+    if (stateT < 0.05 && hearts.length < 3) {
+      hearts.push({ x: catX + 10 * facing, y: catY - 40, vx: 8 * facing, vy: -30, life: 1 });
     }
   }
 
-  const running = catState === 'run';
-  const runPhase = running ? t * 14 : 0;
-  const tailPhase = t * 7;
+  // 爱心粒子
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i];
+    h.life -= dt * 1.1;
+    h.vy += 30 * dt;
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+    if (h.life <= 0) { hearts.splice(i, 1); continue; }
+    C.globalAlpha = Math.max(0, h.life);
+    C.fillStyle = '#f290b0';
+    C.font = '14px serif';
+    C.fillText('♥', h.x, h.y);
+    C.globalAlpha = 1;
+  }
+
+  // 始终约束在右下角区域内
+  catX = Math.max(r.x0, Math.min(r.x1, catX));
+  catY = Math.max(r.y0, Math.min(r.y1, catY));
+
   const blink = (t % 3.2) < 0.12;
-  const x = catState === 'run' ? catX : peekX;
-  drawCat(x, feetY, catDir, runPhase, tailPhase, blink);
+  drawChibiCat(catX, catY + hopY, facing, runPhase, sit, blink, t);
   requestAnimationFrame(catFrame);
 }
 requestAnimationFrame(catFrame);
