@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:5 empty-todo-5s-cycle -->
+<!-- ver:6 minecraft-guy -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -93,6 +93,9 @@
   }
   .todo td.chk { text-align: center; width: 34px; color: var(--gold); cursor: pointer; user-select: none; }
   .todo td.done { text-decoration: line-through; opacity: .5; }
+
+  /* ---------- 我的世界小人（右下角） ---------- */
+  #mc { position: absolute; right: 56px; bottom: 96px; width: 138px; height: 209px; z-index: 2; }
 </style>
 </head>
 <body>
@@ -126,6 +129,8 @@
   <table class="todo">
     <tr><th colspan="2">✦ 代办清单 ✦</th></tr>
   </table>
+
+  <canvas id="mc"></canvas>
 
   <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
 
@@ -283,6 +288,125 @@ STAR_POS.forEach((p, i) => {
   s.style.animationDelay = (-i * 0.7) + 's';
   starsBox.appendChild(s);
 });
+
+/* ================= 我的世界小人（右下角，像素 Steve） ================= */
+const MC = document.getElementById('mc');
+const M = MC.getContext('2d');
+const P = 7;                 // 像素块大小
+const GW = 14, GH = 17;      // 网格 14 宽 x 17 高
+MC.width = GW * P + 40;
+MC.height = GH * P + 90;
+const BX = (MC.width - GW * P) / 2;
+const BY = 12;
+
+const HAIR = '#3d2a17', HAIR2 = '#52351d', SKIN = '#c68e6f', SKIN2 = '#b07a5c',
+      EYE = '#ffffff', PUPIL = '#5b4aa8', SHIRT = '#00a8a8', SHIRT2 = '#008a8a',
+      PANTS = '#3d4d8f', PANTS2 = '#33407a', SHOE = '#7a7a7a', MOUTH = '#8a5a42';
+
+const parts = [];
+let nextJumpAt = performance.now() + 2500 + Math.random() * 3000;
+let jumpStart = -1e9;
+
+function block(x, y, c, ox, oy) { M.fillStyle = c; M.fillRect(BX + x * P + ox, BY + y * P + oy, P, P); }
+function brow(x, y, w, c, ox, oy) { M.fillStyle = c; M.fillRect(BX + x * P + ox, BY + y * P + oy, w * P, P); }
+
+function drawSteve(walkPhase, oy, blink, armL, armR, leg) {
+  // 影子
+  M.fillStyle = 'rgba(0,0,0,.35)';
+  M.beginPath();
+  M.ellipse(BX + GW * P / 2, BY + GH * P + 6, 30, 5, 0, 0, Math.PI * 2);
+  M.fill();
+
+  // 头（0-7 行）
+  brow(3, 0, 8, HAIR, 0, oy); brow(3, 1, 8, HAIR2, 0, oy);
+  brow(3, 2, 2, HAIR, 0, oy); brow(9, 2, 2, HAIR, 0, oy); brow(5, 2, 4, SKIN, 0, oy);
+  brow(3, 3, 2, HAIR, 0, oy); brow(9, 3, 2, HAIR, 0, oy); brow(5, 3, 4, SKIN, 0, oy);
+  brow(5, 4, 4, SKIN, 0, oy);
+  if (blink) {
+    brow(5, 4, 4, SKIN2, 0, oy);
+  } else {
+    block(5, 4, EYE, 0, oy); block(6, 4, PUPIL, 0, oy);
+    block(8, 4, EYE, 0, oy); block(7, 4, PUPIL, 0, oy);
+  }
+  brow(6, 5, 2, SKIN2, 0, oy);   // 鼻子
+  brow(6, 6, 2, MOUTH, 0, oy);   // 嘴
+  brow(5, 7, 4, SKIN, 0, oy);    // 下巴
+
+  // 手臂（8-11 行 + 12 行手）
+  brow(2, 8, 2, SHIRT2, 0, oy + armL);
+  brow(2, 9, 2, SHIRT2, 0, oy + armL);
+  brow(2, 10, 2, SHIRT2, 0, oy + armL);
+  brow(2, 11, 2, SHIRT2, 0, oy + armL);
+  brow(2, 12, 2, SKIN, 0, oy + armL);
+  brow(10, 8, 2, SHIRT2, 0, oy + armR);
+  brow(10, 9, 2, SHIRT2, 0, oy + armR);
+  brow(10, 10, 2, SHIRT2, 0, oy + armR);
+  brow(10, 11, 2, SHIRT2, 0, oy + armR);
+  brow(10, 12, 2, SKIN, 0, oy + armR);
+
+  // 身体（8-12 行）
+  brow(4, 8, 6, SHIRT, 0, oy);
+  brow(4, 9, 6, SHIRT, 0, oy);
+  brow(4, 10, 6, SHIRT, 0, oy);
+  brow(4, 11, 6, SHIRT, 0, oy);
+  brow(4, 12, 6, SHIRT2, 0, oy);
+
+  // 腿（13-15 行）+ 鞋（16 行）
+  brow(4, 13, 2, PANTS, leg, oy); brow(8, 13, 2, PANTS, -leg, oy);
+  brow(4, 14, 2, PANTS, leg, oy); brow(8, 14, 2, PANTS, -leg, oy);
+  brow(4, 15, 2, PANTS2, leg, oy); brow(8, 15, 2, PANTS2, -leg, oy);
+  brow(4, 16, 2, SHOE, leg, oy); brow(8, 16, 2, SHOE, -leg, oy);
+}
+
+function mcFrame(now) {
+  const t = now / 1000;
+  M.clearRect(0, 0, MC.width, MC.height);
+
+  // 定期跳跃 + 撒粒子
+  let jumpY = 0;
+  if (now >= nextJumpAt) {
+    jumpStart = now;
+    nextJumpAt = now + 6000 + Math.random() * 4000;
+    for (let i = 0; i < 5; i++) {
+      parts.push({
+        x: BX + GW * P / 2 + (Math.random() - 0.5) * 30,
+        y: BY + GH * P - 4,
+        vx: (Math.random() - 0.5) * 60,
+        vy: -40 - Math.random() * 60,
+        life: 1,
+        color: [SHIRT2, PANTS, '#5f8f3a', '#8a5f3a', '#d0d0d0'][i % 5],
+      });
+    }
+  }
+  const jt = (now - jumpStart) / 1000;
+  if (jt < 0.55) {
+    const x = jt / 0.55;
+    jumpY = -44 * 4 * x * (1 - x);
+  }
+
+  // 粒子物理
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life -= 0.02;
+    p.vy += 4.5;
+    p.x += p.vx * 0.016;
+    p.y += p.vy * 0.016;
+    if (p.life <= 0 || p.y > MC.height + 20) { parts.splice(i, 1); continue; }
+    M.globalAlpha = Math.max(0, p.life);
+    M.fillStyle = p.color;
+    M.fillRect(p.x, p.y, 6, 6);
+    M.globalAlpha = 1;
+  }
+
+  const walkPhase = t * 5;
+  const blink = (t % 4.2) < 0.15;
+  const bobY = Math.round(-2 * Math.sin(walkPhase * 2));
+  const armL = Math.round(2 * Math.sin(walkPhase));
+  const leg = Math.round(Math.sin(walkPhase) * 2);
+  drawSteve(walkPhase, jumpY + bobY, blink, armL, -armL, leg);
+  requestAnimationFrame(mcFrame);
+}
+requestAnimationFrame(mcFrame);
 </script>
 </body>
 </html>
