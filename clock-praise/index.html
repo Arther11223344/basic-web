@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日夸夸 · 时钟</title>
+<style>
+  :root { --gold: #ffd98a; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+
+  /* ---------- 光斑 bokeh ---------- */
+  .bokeh { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .42; animation: drift 26s ease-in-out infinite alternate; }
+  .b1 { width: 340px; height: 340px; left: -80px; top: -60px;  background: #5a4fd0; }
+  .b2 { width: 300px; height: 300px; right: -60px; top: 26%;  background: #8a5fd0; animation-delay: -6s; }
+  .b3 { width: 380px; height: 380px; left: 12%; bottom: -120px; background: #3a3fae; animation-delay: -12s; }
+  .b4 { width: 260px; height: 260px; right: 20%; bottom: 14%; background: #d08a3a; opacity: .28; animation-delay: -18s; }
+  .b5 { width: 220px; height: 220px; left: 42%; top: 8%; background: #6a4fc0; opacity: .3; animation-delay: -3s; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,-30px) scale(1.15); } }
+
+  /* ---------- 相框 ---------- */
+  .frame { position: absolute; inset: 26px; border: 1px solid rgba(255,255,255,.16); border-radius: 52px; pointer-events: none; }
+  .frame2 { position: absolute; inset: 38px; border: 1px solid rgba(255,217,138,.14); border-radius: 44px; pointer-events: none; }
+
+  /* ---------- 星星 ---------- */
+  .star { position: absolute; color: var(--gold); animation: twinkle 4.5s ease-in-out infinite; text-shadow: 0 0 14px rgba(255,217,138,.85); }
+  @keyframes twinkle { 0%,100% { opacity: .12; transform: scale(.75); } 50% { opacity: 1; transform: scale(1.2); } }
+
+  /* ---------- 右上角时钟 ---------- */
+  .top-right { position: absolute; top: 118px; right: 74px; text-align: right; z-index: 2; }
+  .clock-row { display: flex; align-items: center; justify-content: flex-end; gap: 20px; }
+  .analog { width: 118px; height: 118px; filter: drop-shadow(0 0 18px rgba(255,217,138,.35)); }
+  #time {
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 96px; font-weight: 300; color: var(--gold);
+    letter-spacing: 3px; font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 34px rgba(255,217,138,.5);
+  }
+  #seconds { font-size: 44px; opacity: .75; }
+  #date { font-size: 26px; color: rgba(255,255,255,.92); margin-top: 8px; letter-spacing: 2px; }
+  #weather { font-size: 23px; color: rgba(255,255,255,.92); margin-top: 8px; letter-spacing: 1px; }
+
+  /* ---------- 中间夸夸 ---------- */
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; padding: 0 90px; z-index: 2; }
+  .header { color: var(--gold); font-size: 30px; letter-spacing: 10px; text-shadow: 0 0 22px rgba(255,217,138,.55); }
+  .divider { display: flex; align-items: center; gap: 16px; color: rgba(255,255,255,.4); font-size: 13px; }
+  .divider::before, .divider::after { content: ""; width: 130px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35)); }
+  .divider::after { transform: rotate(180deg); }
+  #praise {
+    font-size: 42px; line-height: 1.75; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 0 30px rgba(255,255,255,.4);
+    animation: fade 11s ease-in-out infinite;
+  }
+  @keyframes fade { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  #day-note { font-size: 18px; color: rgba(255,255,255,.45); letter-spacing: 4px; }
+
+  /* ---------- 底部 ---------- */
+  .footer { position: absolute; bottom: 86px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.62); font-size: 20px; letter-spacing: 4px; z-index: 2; }
+  .footer .heart { color: var(--gold); }
+</style>
+</head>
+<body>
+  <div class="bokeh b1"></div><div class="bokeh b2"></div><div class="bokeh b3"></div><div class="bokeh b4"></div><div class="bokeh b5"></div>
+  <div class="frame"></div><div class="frame2"></div>
+  <div id="stars"></div>
+
+  <div class="top-right">
+    <div class="clock-row">
+      <svg class="analog" viewBox="0 0 120 120" id="analog">
+        <circle cx="60" cy="60" r="55" fill="none" stroke="#ffd98a" stroke-width="4" opacity=".95"/>
+        <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
+        <g id="ticks"></g>
+        <line id="hand-hour" x1="60" y1="60" x2="60" y2="35" stroke="#ffd98a" stroke-width="5" stroke-linecap="round"/>
+        <line id="hand-min" x1="60" y1="60" x2="60" y2="25" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+        <line id="hand-sec" x1="60" y1="64" x2="60" y2="22" stroke="rgba(255,217,138,.8)" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="60" cy="60" r="4" fill="#ffd98a"/>
+      </svg>
+      <div id="time">00:00<span id="seconds"></span></div>
+    </div>
+    <div id="date">--月--日 星期-</div>
+    <div id="weather">⛅ 天气加载中…</div>
+  </div>
+
+  <div class="center">
+    <div class="header">✦ 致 最 好 的 你 ✦</div>
+    <div class="divider">· · ·</div>
+    <div id="praise">你笑起来的样子，像藏了一整个春天</div>
+    <div id="day-note"></div>
+  </div>
+
+  <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
+
+<script>
+/* ================= 时钟 ================= */
+const WEEK = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+
+// 生成表盘刻度
+const ticks = document.getElementById('ticks');
+for (let i = 0; i < 12; i++) {
+  const a = (i * 30 - 90) * Math.PI / 180;
+  const r1 = 48, r2 = 41;
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('x1', 60 + r1 * Math.cos(a));
+  line.setAttribute('y1', 60 + r1 * Math.sin(a));
+  line.setAttribute('x2', 60 + r2 * Math.cos(a));
+  line.setAttribute('y2', 60 + r2 * Math.sin(a));
+  line.setAttribute('stroke', 'rgba(255,255,255,.85)');
+  line.setAttribute('stroke-width', '2.6');
+  line.setAttribute('stroke-linecap', 'round');
+  ticks.appendChild(line);
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function tick() {
+  const now = new Date();
+  document.getElementById('time').innerHTML =
+    pad(now.getHours()) + ':' + pad(now.getMinutes()) +
+    '<span id="seconds">' + pad(now.getSeconds()) + '</span>';
+  document.getElementById('date').textContent =
+    (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + WEEK[now.getDay()];
+
+  const s = now.getSeconds(), m = now.getMinutes() + s / 60, h = now.getHours() % 12 + m / 60;
+  const sec = document.getElementById('hand-sec');
+  const min = document.getElementById('hand-min');
+  const hour = document.getElementById('hand-hour');
+  sec.setAttribute('transform', 'rotate(' + (s * 6) + ' 60 60)');
+  min.setAttribute('transform', 'rotate(' + (m * 6) + ' 60 60)');
+  hour.setAttribute('transform', 'rotate(' + (h * 30) + ' 60 60)');
+}
+tick();
+setInterval(tick, 1000);
+
+/* ================= 每日夸夸 ================= */
+const PRAISES = [
+  "你笑起来的样子，像藏了一整个春天",
+  "今天的你，也闪闪发光",
+  "世界那么大，刚好遇见你，真好",
+  "你值得世间所有的温柔",
+  "认真生活的你，最可爱",
+  "你比自己想象中，更了不起",
+  "别急，最好的都在路上，包括更好的你",
+  "你的存在，让今天变得更美好",
+  "慢慢来，你走的每一步都算数",
+  "你眼里有光，心里有海",
+  "今天的辛苦，都会变成明天的礼物",
+  "你的坚持，终将美好",
+  "要记得，你永远被爱着",
+  "这世界因为有你，多了好多温柔",
+  "你值得被温柔以待，更值得被热烈拥抱",
+  "你认真努力的样子，真的很好看",
+  "不要怀疑自己，你是独一无二的存在",
+  "抬头看看天，好运正朝你走来",
+  "你的微笑，能点亮一整天",
+  "别太累，别忘了给自己一个拥抱",
+  "你就是自己人生的主角",
+  "生活明朗，万物可爱，你也是",
+  "每一次努力，都在悄悄变好",
+  "你的梦想，值得全力以赴",
+  "愿你的快乐，比烦恼多一点",
+  "今天的你，也在发光发热",
+  "有人正悄悄羡慕你的美好",
+  "你走过的路，都开满了花",
+  "别怕，天会亮，你会更好",
+  "你的温柔，是这个世界的光",
+  "加油，你真的很棒",
+  "愿你眼里有星辰，心中有山海",
+  "你比你想象中更值得被爱",
+  "一切都在慢慢变好，包括你",
+  "保持热爱，奔赴山海",
+  "你的未来，闪闪发亮",
+  "请相信，好事正朝你走来",
+  "你值得所有的美好与偏爱",
+  "世界偷偷爱着你，你也要爱自己",
+  "今天的你，已经做得很好了",
+  "星光不问赶路人，时光不负有心人",
+  "愿你被这个世界温柔以待",
+];
+
+function dayOfYear() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  return Math.floor((now - start) / 86400000);
+}
+
+const praiseEl = document.getElementById('praise');
+const idx = dayOfYear() % PRAISES.length;
+praiseEl.textContent = PRAISES[idx];
+document.getElementById('day-note').textContent =
+  '今日份夸夸 · 第 ' + dayOfYear() + ' 天 · 明天见新句';
+
+/* ================= 实时天气（open-meteo，北京坐标可改） ================= */
+const LAT = 39.9042, LON = 116.4074; // 北京；改成你的城市坐标即可
+const WCODE = {
+  0:  ["☀️", "晴"], 1: ["🌤️", "多云"], 2: ["⛅", "多云"], 3: ["☁️", "阴"],
+  45: ["🌫️", "有雾"], 48: ["🌫️", "雾凇"], 51: ["🌦️", "毛毛雨"], 53: ["🌦️", "小雨"],
+  55: ["🌧️", "小雨"], 56: ["🌧️", "冻雨"], 57: ["🌧️", "冻雨"], 61: ["🌧️", "小雨"],
+  63: ["🌧️", "中雨"], 65: ["🌧️", "大雨"], 66: ["🌧️", "冻雨"], 67: ["🌧️", "冻雨"],
+  71: ["🌨️", "小雪"], 73: ["🌨️", "中雪"], 75: ["❄️", "大雪"], 77: ["❄️", "雪"],
+  80: ["🌦️", "阵雨"], 81: ["🌧️", "阵雨"], 82: ["⛈️", "强阵雨"],
+  85: ["🌨️", "阵雪"], 86: ["❄️", "阵雪"], 95: ["⛈️", "雷雨"], 96: ["⛈️", "雷雨冰雹"],
+  99: ["⛈️", "雷雨冰雹"],
+};
+const weatherEl = document.getElementById('weather');
+fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+      '&current=temperature_2m,weather_code&timezone=auto')
+  .then(r => r.json())
+  .then(d => {
+    const w = WCODE[d.current.weather_code] || ["🌡️", ""];
+    weatherEl.textContent = w[0] + ' ' + w[1] + ' · ' + Math.round(d.current.temperature_2m) + '°C';
+  })
+  .catch(() => { weatherEl.textContent = '⛅ 天气加载失败'; });
+
+/* ================= 星星 ================= */
+const starsBox = document.getElementById('stars');
+const STAR_POS = [[90,180],[940,420],[120,760],[950,900],[70,1200],[1010,1260],
+                  [180,1500],[900,1550],[560,90],[520,420],[330,1800],[760,1840]];
+STAR_POS.forEach((p, i) => {
+  const s = document.createElement('span');
+  s.className = 'star';
+  s.textContent = ['✦','✧','·','✦','✧'][i % 5];
+  s.style.left = p[0] + 'px';
+  s.style.top = p[1] + 'px';
+  s.style.fontSize = (i % 3 === 2 ? 10 : 22) + 'px';
+  s.style.animationDelay = (-i * 0.7) + 's';
+  starsBox.appendChild(s);
+});
+</script>
+</body>
+</html>
