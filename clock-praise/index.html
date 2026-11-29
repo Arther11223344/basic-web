@@ -57,9 +57,14 @@
   #praise {
     font-size: 42px; line-height: 1.75; letter-spacing: 3px; color: #fff;
     text-shadow: 0 0 30px rgba(255,255,255,.4);
-    animation: fade 11s ease-in-out infinite;
+    animation: fadeCycle 30s ease-in-out infinite;
   }
-  @keyframes fade { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  @keyframes fadeCycle {
+    0%   { opacity: 0; }
+    16%  { opacity: 1; }
+    72%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
   #day-note { font-size: 18px; color: rgba(255,255,255,.45); letter-spacing: 4px; }
 
   /* ---------- 底部 ---------- */
@@ -185,17 +190,22 @@ const PRAISES = [
   "愿你被这个世界温柔以待",
 ];
 
-function dayOfYear() {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 0);
-  return Math.floor((now - start) / 86400000);
-}
-
 const praiseEl = document.getElementById('praise');
-const idx = dayOfYear() % PRAISES.length;
-praiseEl.textContent = PRAISES[idx];
+let praiseIdx = Math.floor(Math.random() * PRAISES.length);
+praiseEl.textContent = PRAISES[praiseIdx];
+
+// 每 30 秒换一句，并重启动画（从消失→渐渐浮现）
+function nextPraise() {
+  praiseIdx = (praiseIdx + 1) % PRAISES.length;
+  praiseEl.textContent = PRAISES[praiseIdx];
+  praiseEl.style.animation = 'none';
+  void praiseEl.offsetWidth; // 强制回流，重启动画
+  praiseEl.style.animation = '';
+}
+setInterval(nextPraise, 30000);
+
 document.getElementById('day-note').textContent =
-  '今日份夸夸 · 第 ' + dayOfYear() + ' 天 · 明天见新句';
+  '每 30 秒换一句 · 共 ' + PRAISES.length + ' 句夸夸';
 
 /* ================= 实时天气（open-meteo，北京坐标可改） ================= */
 const LAT = 39.9042, LON = 116.4074; // 北京；改成你的城市坐标即可
