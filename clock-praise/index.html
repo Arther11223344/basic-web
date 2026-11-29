@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:4 todo-table -->
+<!-- ver:5 empty-todo-5s-cycle -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -125,10 +125,6 @@
 
   <table class="todo">
     <tr><th colspan="2">✦ 代办清单 ✦</th></tr>
-    <tr><td class="chk">▢</td><td>喝一杯温水</td></tr>
-    <tr><td class="chk">▢</td><td>站起来活动一下</td></tr>
-    <tr><td class="chk">▢</td><td>给家人打个电话</td></tr>
-    <tr><td class="chk">▢</td><td>早点睡觉</td></tr>
   </table>
 
   <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
@@ -225,17 +221,17 @@ const praiseEl = document.getElementById('praise');
 let praiseIdx = Math.floor(Math.random() * PRAISES.length);
 praiseEl.textContent = PRAISES[praiseIdx];
 
-// 显示 2 秒 → 调暗消失 → 换下一句 → 再渐渐浮现
+// 5 秒一轮回：显示 4.1 秒 → 调暗消失 → 换下一句 → 再渐渐浮现
 function cyclePraise() {
   praiseEl.style.opacity = '0';
   setTimeout(() => {
     praiseIdx = (praiseIdx + 1) % PRAISES.length;
     praiseEl.textContent = PRAISES[praiseIdx];
     praiseEl.style.opacity = '1';
-    setTimeout(cyclePraise, 2000);
+    setTimeout(cyclePraise, 4100);
   }, 460);
 }
-setTimeout(cyclePraise, 2000);
+setTimeout(cyclePraise, 4100);
 
 // 代办清单：点小格子打勾
 document.querySelectorAll('.todo td.chk').forEach((cell) => {
