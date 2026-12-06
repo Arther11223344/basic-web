@@ -1,17 +1,4 @@
 {
-  "items": [
-    {
-      "text": "喝一杯温水",
-      "done": false
-    },
-    {
-      "text": "出门看看雪",
-      "done": false
-    },
-    {
-      "text": "给家人打个电话",
-      "done": false
-    }
-  ],
-  "updated": "2026-12-06T11:19:24"
+  "items": [],
+  "updated": "2026-12-06T11:59:14"
 }
