@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:15 qweather-backend -->
+<!-- ver:16 memo-backend -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -153,17 +153,8 @@
   </div>
 
   <table class="todo">
-    <tr><th colspan="2">✦ 代办清单 ✦</th></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
-    <tr><td class="chk">▢</td><td class="it"></td></tr>
+    <thead><tr><th colspan="2">✦ 代办清单 ✦</th></tr></thead>
+    <tbody id="todo-body"></tbody>
   </table>
 
   <div class="news">
@@ -278,18 +269,51 @@ function cyclePraise() {
 }
 setTimeout(cyclePraise, 4100);
 
-// 代办清单：点小格子打勾
-document.querySelectorAll('.todo td.chk').forEach((cell) => {
-  cell.addEventListener('click', () => {
-    const text = cell.parentElement.querySelector('td:last-child');
-    if (cell.textContent === '▢') {
-      cell.textContent = '✓';
-      text.classList.add('done');
-    } else {
-      cell.textContent = '▢';
-      text.classList.remove('done');
-    }
-  });
+// 代办清单：由 52 本地后端提供备忘录数据
+const MEMO_URL = 'http://127.0.0.1:8787/memo';
+const todoBody = document.getElementById('todo-body');
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderMemos(items) {
+  let html = '';
+  for (let i = 0; i < 10; i++) {
+    const it = items[i];
+    const chk = it ? (it.done ? '✓' : '▢') : '▢';
+    const cls = it && it.done ? ' class="done"' : '';
+    const txt = it ? escapeHtml(it.text) : '';
+    html += '<tr><td class="chk" data-i="' + i + '">' + chk + '</td><td class="it"' + cls + '>' + txt + '</td></tr>';
+  }
+  todoBody.innerHTML = html;
+}
+
+async function loadMemo() {
+  try {
+    const r = await fetch(MEMO_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    renderMemos(j.items || []);
+  } catch (e) {
+    renderMemos([]);
+  }
+}
+loadMemo();
+setInterval(loadMemo, 10000);
+
+// 点击小方块打勾（调用后端）
+todoBody.addEventListener('click', async (ev) => {
+  const cell = ev.target.closest('td.chk');
+  if (!cell) return;
+  const i = parseInt(cell.dataset.i, 10);
+  try {
+    await fetch(MEMO_URL.replace('/memo', '/memo/toggle'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ index: i }),
+    });
+    loadMemo();
+  } catch (e) {}
 });
 
 /* ================= 实时天气（和风天气，后端每 5 分钟更新） ================= */
