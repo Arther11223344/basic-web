@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:20 memo-scroll -->
+<!-- ver:21 memo-compact -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -80,29 +80,30 @@
     z-index: 2;
     border-collapse: collapse;
     color: rgba(255,255,255,.9);
-    font-size: 20px;
+    font-size: 17px;
     letter-spacing: 1px;
     background: rgba(0,0,0,.35);
     border-radius: 12px;
     overflow: hidden;
   }
-  .todo td { height: 30px; padding: 6px 16px; }
-  .todo td.it { min-width: 150px; }
-  /* 超过 10 行时无限滚动 */
-  .todo tbody { display: block; max-height: 428px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,217,138,.45) transparent; }
+  .todo td { height: 24px; padding: 3px 12px; }
+  .todo td.it { min-width: 130px; }
+  /* 超过 5 行时无限滚动 */
+  .todo tbody { display: block; max-height: 156px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,217,138,.45) transparent; }
   .todo tbody tr { display: table; table-layout: fixed; width: 100%; }
-  .todo tbody td.chk { width: 34px; }
-  .todo tbody td.it { width: 150px; }
+  .todo tbody td.chk { width: 28px; }
+  .todo tbody td.it { width: 130px; }
   .todo th, .todo td {
     border: 1px solid rgba(255,217,138,.35);
     padding: 8px 16px;
   }
   .todo th {
     color: var(--gold);
-    font-size: 22px;
-    letter-spacing: 4px;
+    font-size: 18px;
+    letter-spacing: 3px;
     background: rgba(255,217,138,.1);
     text-shadow: 0 0 14px rgba(255,217,138,.4);
+    padding: 5px 12px;
   }
   .todo td.chk { text-align: center; width: 34px; color: var(--gold); cursor: none; user-select: none; }
   .todo td.done { text-decoration: line-through; opacity: .5; }
@@ -287,7 +288,7 @@ function escapeHtml(s) {
 
 function renderMemos(items) {
   let html = '';
-  const total = Math.max(10, items.length); // 不足 10 格补齐，超过 10 条则全部渲染并可滚动
+  const total = Math.max(5, items.length); // 不足 5 格补齐，超过 5 条则全部渲染并可滚动
   for (let i = 0; i < total; i++) {
     const it = items[i];
     const chk = it ? (it.done ? '✓' : '▢') : '▢';
