@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:16 memo-backend -->
+<!-- ver:17 memo-sync -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -269,8 +269,8 @@ function cyclePraise() {
 }
 setTimeout(cyclePraise, 4100);
 
-// 代办清单：由 52 本地后端提供备忘录数据
-const MEMO_URL = 'http://127.0.0.1:8787/memo';
+// 代办清单：读取仓库中的备忘录（由 52 后端自动同步）
+const MEMO_URL = 'memo.json';
 const todoBody = document.getElementById('todo-body');
 
 function escapeHtml(s) {
@@ -300,21 +300,6 @@ async function loadMemo() {
 }
 loadMemo();
 setInterval(loadMemo, 10000);
-
-// 点击小方块打勾（调用后端）
-todoBody.addEventListener('click', async (ev) => {
-  const cell = ev.target.closest('td.chk');
-  if (!cell) return;
-  const i = parseInt(cell.dataset.i, 10);
-  try {
-    await fetch(MEMO_URL.replace('/memo', '/memo/toggle'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ index: i }),
-    });
-    loadMemo();
-  } catch (e) {}
-});
 
 /* ================= 实时天气（和风天气，后端每 5 分钟更新） ================= */
 const weatherEl = document.getElementById('weather');
