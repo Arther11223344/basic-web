@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:17 memo-sync -->
+<!-- ver:18 memo-5min -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -299,7 +299,7 @@ async function loadMemo() {
   }
 }
 loadMemo();
-setInterval(loadMemo, 10000);
+setInterval(loadMemo, 300000); // 每 5 分钟刷新
 
 /* ================= 实时天气（和风天气，后端每 5 分钟更新） ================= */
 const weatherEl = document.getElementById('weather');
