@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:19 show-updated -->
+<!-- ver:20 memo-scroll -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -88,6 +88,11 @@
   }
   .todo td { height: 30px; padding: 6px 16px; }
   .todo td.it { min-width: 150px; }
+  /* 超过 10 行时无限滚动 */
+  .todo tbody { display: block; max-height: 428px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,217,138,.45) transparent; }
+  .todo tbody tr { display: table; table-layout: fixed; width: 100%; }
+  .todo tbody td.chk { width: 34px; }
+  .todo tbody td.it { width: 150px; }
   .todo th, .todo td {
     border: 1px solid rgba(255,217,138,.35);
     padding: 8px 16px;
@@ -282,7 +287,8 @@ function escapeHtml(s) {
 
 function renderMemos(items) {
   let html = '';
-  for (let i = 0; i < 10; i++) {
+  const total = Math.max(10, items.length); // 不足 10 格补齐，超过 10 条则全部渲染并可滚动
+  for (let i = 0; i < total; i++) {
     const it = items[i];
     const chk = it ? (it.done ? '✓' : '▢') : '▢';
     const cls = it && it.done ? ' class="done"' : '';
