@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:18 memo-5min -->
+<!-- ver:19 show-updated -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -49,6 +49,8 @@
   #seconds { font-size: 44px; opacity: .75; }
   #date { font-size: 26px; color: rgba(255,255,255,.92); margin-top: 8px; letter-spacing: 2px; }
   #weather { font-size: 23px; color: rgba(255,255,255,.92); margin-top: 8px; letter-spacing: 1px; }
+  #weather-updated { font-size: 12px; color: rgba(255,255,255,.45); margin-top: 3px; letter-spacing: 1px; }
+  .todo th .upd { display: block; font-size: 11px; color: rgba(255,255,255,.45); letter-spacing: 1px; margin-top: 2px; font-weight: normal; }
 
   /* ---------- 中间夸夸 ---------- */
   .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; padding: 0 90px; z-index: 2; }
@@ -144,6 +146,7 @@
     </div>
     <div id="date">--月--日 星期-</div>
     <div id="weather">⛅ 天气加载中…</div>
+    <div id="weather-updated"></div>
   </div>
 
   <div class="center">
@@ -153,7 +156,7 @@
   </div>
 
   <table class="todo">
-    <thead><tr><th colspan="2">✦ 代办清单 ✦</th></tr></thead>
+    <thead><tr><th colspan="2">✦ 代办清单 ✦<span class="upd" id="memo-upd"></span></th></tr></thead>
     <tbody id="todo-body"></tbody>
   </table>
 
@@ -294,6 +297,9 @@ async function loadMemo() {
     const r = await fetch(MEMO_URL + '?t=' + Date.now(), { cache: 'no-store' });
     const j = await r.json();
     renderMemos(j.items || []);
+    const mu = j.updated ? new Date(j.updated) : null;
+    const muEl = document.getElementById('memo-upd');
+    if (muEl) muEl.textContent = (mu && !isNaN(mu)) ? '更新于 ' + mu.toLocaleTimeString('zh-CN', { hour12: false }) : '';
   } catch (e) {
     renderMemos([]);
   }
@@ -322,6 +328,9 @@ async function loadWeather() {
     const j = await r.json();
     if (!j.now) throw new Error('bad json');
     weatherEl.textContent = qwEmoji(j.now.icon) + ' ' + j.now.text + ' · ' + j.now.temp + '°C';
+    const wu = j.updated ? new Date(j.updated) : null;
+    const wuEl = document.getElementById('weather-updated');
+    if (wuEl) wuEl.textContent = (wu && !isNaN(wu)) ? '更新于 ' + wu.toLocaleTimeString('zh-CN', { hour12: false }) : '';
   } catch (e) {
     weatherEl.textContent = '⛅ 天气数据更新中…';
   }
