@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-08T23:26:39.528Z",
+  "updated": "2026-12-09T00:27:15.204Z",
   "location": "北京",
   "now": {
-    "temp": "-7",
+    "temp": "-6",
     "text": "多云",
     "icon": "101",
     "feelsLike": "-10",
@@ -21,7 +21,7 @@
     {
       "date": "2026-12-10",
       "tempMax": "0",
-      "tempMin": "-9",
+      "tempMin": "-8",
       "textDay": "小雪",
       "iconDay": "400"
     },
