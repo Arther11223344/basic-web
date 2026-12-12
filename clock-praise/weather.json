@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12T10:27:56.892Z",
+  "updated": "2026-12-12T11:38:59.480Z",
   "location": "北京",
   "now": {
     "temp": "-1",
@@ -14,14 +14,14 @@
     {
       "date": "2026-12-12",
       "tempMax": "0",
-      "tempMin": "-6",
+      "tempMin": "-5",
       "textDay": "多云",
       "iconDay": "101"
     },
     {
       "date": "2026-12-13",
       "tempMax": "0",
-      "tempMin": "-10",
+      "tempMin": "-8",
       "textDay": "多云",
       "iconDay": "101"
     },
