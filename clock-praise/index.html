@@ -73,7 +73,7 @@
   .footer { position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); white-space: nowrap; color: rgba(255,255,255,.62); font-size: 20px; letter-spacing: 4px; z-index: 2; }
   .footer .heart { color: var(--gold); }
 
-  /* ---------- 代办清单表格（左下角，不遮挡任何元素） ---------- */
+  /* ---------- 待办清单表格（左下角，不遮挡任何元素） ---------- */
   .todo {
     position: absolute;
     left: 64px;
@@ -189,7 +189,7 @@
   </div>
 
   <table class="todo">
-    <thead><tr><th colspan="2">✦ 代办清单 ✦<span class="upd" id="memo-upd"></span></th></tr></thead>
+    <thead><tr><th colspan="2">✦ 待办清单 ✦<span class="upd" id="memo-upd"></span></th></tr></thead>
     <tbody id="todo-body"></tbody>
   </table>
 
@@ -314,7 +314,7 @@ function cyclePraise() {
 }
 setTimeout(cyclePraise, 4100);
 
-// 代办清单：读取仓库中的备忘录（由 52 后端自动同步）
+// 待办清单：读取仓库中的备忘录（由 61 后端自动同步）
 const MEMO_URL = 'memo.json';
 const todoBody = document.getElementById('todo-body');
 
@@ -479,11 +479,12 @@ async function loadNews() {
     timeEl.textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
     newsIdx = (newsIdx + 1) % NEWS_SOURCES.length;
   } catch (e) {
-    list.innerHTML = '<li>加载失败，正在重试…</li>';
+    list.innerHTML = '<li>暂时没取到热搜，稍后自动重试…</li>';
   }
 }
 loadNews();
-setInterval(loadNews, 90000);
+// 一天 48 次（30 分钟一次），控制在 50 次以内
+setInterval(loadNews, 1800000);
 </script>
 </body>
 </html>
