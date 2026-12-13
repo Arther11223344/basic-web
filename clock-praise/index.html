@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:23 memo-big-scroll -->
+<!-- ver:24 juhe-fortune-alert -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -130,6 +130,45 @@
   #news-list li:last-child { border-bottom: none; }
   .rk { color: rgba(255,255,255,.5); min-width: 22px; margin-right: 8px; text-align: right; }
   .rk.top { color: var(--gold); }
+
+  /* ---------- 星座运势（左上） ---------- */
+  .fortune {
+    position: absolute;
+    left: 64px; top: 150px;
+    z-index: 2;
+    width: 372px;
+    background: rgba(0,0,0,.45);
+    border: 1px solid rgba(255,217,138,.35);
+    border-radius: 14px;
+    padding: 14px 18px 16px;
+    color: #fff;
+  }
+  .card-title { color: var(--gold); font-size: 20px; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,217,138,.35); }
+  .card-time { font-size: 11px; color: rgba(255,255,255,.45); letter-spacing: 1px; margin-top: 3px; }
+  #fortune-head { font-size: 17px; color: rgba(255,255,255,.92); margin-top: 9px; letter-spacing: 1px; }
+  #fortune-scores { font-size: 14px; color: var(--gold); opacity: .92; margin-top: 6px; letter-spacing: 1px; line-height: 1.8; }
+  #fortune-summary { font-size: 14.5px; line-height: 1.85; color: rgba(255,255,255,.88); margin-top: 8px; }
+  #fortune-meta { font-size: 12.5px; color: rgba(255,217,138,.75); margin-top: 9px; letter-spacing: 1px; }
+
+  /* ---------- 气象预警（右上） ---------- */
+  .alert {
+    position: absolute;
+    right: 40px; top: 400px;
+    z-index: 2;
+    width: 336px;
+    background: rgba(0,0,0,.45);
+    border: 1px solid rgba(255,217,138,.35);
+    border-radius: 14px;
+    padding: 14px 18px;
+    color: #fff;
+  }
+  #alert-empty { font-size: 14px; color: rgba(255,255,255,.72); margin-top: 8px; line-height: 1.7; }
+  #alert-list { list-style: none; margin-top: 6px; max-height: 300px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,217,138,.4) transparent; }
+  #alert-list li { font-size: 13.5px; line-height: 1.7; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  #alert-list li:last-child { border-bottom: none; }
+  .al-t { color: rgba(255,255,255,.92); }
+  .al-lv { color: #ff9c8a; }
+  .al-sub { display: block; font-size: 11.5px; color: rgba(255,255,255,.5); margin-top: 3px; }
 </style>
 </head>
 <body>
@@ -170,6 +209,22 @@
     <div id="news-title">📰 实时热搜</div>
     <div id="news-time">加载中…</div>
     <ul id="news-list"><li>新闻加载中…</li></ul>
+  </div>
+
+  <div class="fortune">
+    <div class="card-title">✦ 今日运势 ✦</div>
+    <div class="card-time" id="fortune-upd">加载中…</div>
+    <div id="fortune-head">星座运势</div>
+    <div id="fortune-scores"></div>
+    <div id="fortune-summary">运势加载中…</div>
+    <div id="fortune-meta"></div>
+  </div>
+
+  <div class="alert">
+    <div class="card-title">⚠ 气象预警</div>
+    <div class="card-time" id="alert-upd">加载中…</div>
+    <div id="alert-empty">正在获取预警信息…</div>
+    <ul id="alert-list"></ul>
   </div>
 
   <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
@@ -344,6 +399,70 @@ async function loadWeather() {
 }
 loadWeather();
 setInterval(loadWeather, 300000); // 每 5 分钟刷新
+
+/* ================= 星座运势（聚合数据 id 58，后端每小时抓取） ================= */
+const fortuneUpd = document.getElementById('fortune-upd');
+async function loadFortune() {
+  try {
+    const r = await fetch('horoscope.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    if (!j.name) throw new Error('bad json');
+    document.getElementById('fortune-head').textContent = j.name + (j.date ? ' · ' + j.date : '');
+    const sc = [];
+    if (j.all) sc.push('综合 ' + j.all);
+    if (j.love) sc.push('爱情 ' + j.love);
+    if (j.work) sc.push('事业 ' + j.work);
+    if (j.money) sc.push('财运 ' + j.money);
+    if (j.health) sc.push('健康 ' + j.health);
+    document.getElementById('fortune-scores').textContent = sc.join('　');
+    document.getElementById('fortune-summary').textContent = j.summary || '';
+    const meta = [];
+    if (j.color) meta.push('幸运色 ' + j.color);
+    if (j.number) meta.push('幸运数字 ' + j.number);
+    if (j.friend) meta.push('贵人星座 ' + j.friend);
+    document.getElementById('fortune-meta').textContent = meta.join(' · ');
+    const u = j.updated ? new Date(j.updated) : null;
+    fortuneUpd.textContent = (u && !isNaN(u)) ? '更新于 ' + u.toLocaleString('zh-CN', { hour12: false }) : '';
+  } catch (e) {
+    document.getElementById('fortune-summary').textContent = '运势数据准备中…';
+  }
+}
+loadFortune();
+setInterval(loadFortune, 600000);
+
+/* ================= 气象预警（聚合数据 id 821，后端每小时抓取） ================= */
+const alertUpd = document.getElementById('alert-upd');
+const alertEmpty = document.getElementById('alert-empty');
+const alertList = document.getElementById('alert-list');
+async function loadAlert() {
+  try {
+    const r = await fetch('alert.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const items = j.items || [];
+    if (!items.length) {
+      alertEmpty.style.display = '';
+      alertEmpty.textContent = (j.city || '本地') + '当前无气象预警，出门放心 ♡';
+      alertList.innerHTML = '';
+    } else {
+      alertEmpty.style.display = 'none';
+      alertList.innerHTML = items.map((it) => {
+        const lv = it.level ? '<span class="al-lv">' + escapeHtml(it.type) + escapeHtml(it.level) + '预警</span> ' : '';
+        const sub = [it.time, it.city].filter(Boolean).join(' · ');
+        return '<li>' + lv + '<span class="al-t">' + escapeHtml(it.title || '') + '</span>' +
+               (sub ? '<span class="al-sub">' + escapeHtml(sub) + '</span>' : '') + '</li>';
+      }).join('');
+    }
+    const u = j.updated ? new Date(j.updated) : null;
+    alertUpd.textContent = (u && !isNaN(u)) ? '更新于 ' + u.toLocaleString('zh-CN', { hour12: false }) : '';
+  } catch (e) {
+    alertEmpty.style.display = '';
+    alertEmpty.textContent = '预警数据准备中…';
+  }
+}
+loadAlert();
+setInterval(loadAlert, 600000);
 
 /* ================= 星星 ================= */
 const starsBox = document.getElementById('stars');
