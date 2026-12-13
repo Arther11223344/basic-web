@@ -425,8 +425,7 @@ async function loadAlert() {
       const it = items[0];
       const more = items.length > 1 ? ' 等 ' + items.length + ' 条' : '';
       alertLine.className = 'warn';
-      alertLine.innerHTML = '<span class="al-lv">⚠ ' + escapeHtml(it.type || '') + escapeHtml(it.level || '') +
-        '预警</span> ' + escapeHtml(it.title || '') + escapeHtml(more);
+      alertLine.textContent = '⚠ ' + (it.title || (it.type || '') + (it.level || '') + '预警') + more;
     }
   } catch (e) {
     alertLine.className = '';
