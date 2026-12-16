@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T15:14:51.581Z",
+  "updated": "2026-12-16T15:56:29.570Z",
   "location": "北京",
   "now": {
     "temp": "-6",
@@ -7,8 +7,8 @@
     "icon": "151",
     "feelsLike": "-9",
     "humidity": "78",
-    "windDir": "东南风",
-    "windScale": "1"
+    "windDir": "南风",
+    "windScale": "2"
   },
   "daily": [
     {
