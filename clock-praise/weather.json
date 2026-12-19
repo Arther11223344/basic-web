@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-19T17:15:58.316Z",
+  "updated": "2026-12-19T17:47:04.371Z",
   "location": "北京",
   "now": {
     "temp": "-7",
     "text": "晴",
     "icon": "150",
     "feelsLike": "-10",
-    "humidity": "65",
-    "windDir": "西南风",
+    "humidity": "60",
+    "windDir": "西风",
     "windScale": "2"
   },
   "daily": [
