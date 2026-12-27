@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:29 two-meme-optimal -->
+<!-- ver:30 two-meme-no-transition -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -169,7 +169,6 @@
     border: 1px solid rgba(255,217,138,.35);
     background: #000;
     z-index: 2;
-    transition: left .45s ease, top .45s ease, width .45s ease, height .45s ease;
   }
 </style>
 </head>
@@ -326,6 +325,7 @@ function cyclePraise() {
   setTimeout(() => {
     praiseIdx = (praiseIdx + 1) % PRAISES.length;
     praiseEl.textContent = PRAISES[praiseIdx];
+    if (typeof fitMemes === 'function') fitMemes();   // 换句后立即重新布局，避免任何遮挡
     praiseEl.style.opacity = '1';
     setTimeout(cyclePraise, 4100);
   }, 460);
