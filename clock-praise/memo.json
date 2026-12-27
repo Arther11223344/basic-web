@@ -1,4 +1,9 @@
 {
-  "items": [],
-  "updated": "2026-12-06T11:59:14"
+  "items": [
+    {
+      "text": "PicoClaw配置测试(稍后清除)",
+      "done": false
+    }
+  ],
+  "updated": "2026-12-27T09:56:36"
 }
