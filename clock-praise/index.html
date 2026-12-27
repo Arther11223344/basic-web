@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:27 mona-lisa-img -->
+<!-- ver:28 meme-big-space -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -169,6 +169,7 @@
     border: 1px solid rgba(255,217,138,.35);
     background: #000;
     z-index: 2;
+    transition: left .45s ease, top .45s ease, width .45s ease, height .45s ease;
   }
 </style>
 </head>
@@ -501,6 +502,65 @@ async function loadNews() {
 loadNews();
 // 一天 48 次（30 分钟一次），控制在 50 次以内
 setInterval(loadNews, 1800000);
+
+/* ================= 蒙娜丽莎图：自动占据当前最大空位 ================= */
+function fitMeme() {
+  const img = document.getElementById('meme');
+  if (!img) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const BX0 = 44, BY0 = 44, BX1 = vw - 44, BY1 = vh - 44;
+  const M = 6; // 与周围内容的间距
+  const obstacles = [];
+  ['.top-right', '.header', '.divider', '#praise', '.todo', '.news', '.fortune', '.footer'].forEach(sel => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) obstacles.push([r.left, r.top, r.right, r.bottom]);
+  });
+  document.querySelectorAll('.star').forEach(s => {
+    const r = s.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) obstacles.push([r.left, r.top, r.right, r.bottom]);
+  });
+  const obs = obstacles.map(([l, t, r, b]) => [Math.max(l, BX0), Math.max(t, BY0), Math.min(r, BX1), Math.min(b, BY1)]).filter(([l, t, r, b]) => l < r && t < b);
+
+  const xs = [BX0, BX1];
+  obs.forEach(([l, t, r, b]) => { xs.push(l, r); });
+  const xsSorted = [...new Set(xs)].sort((a, b) => a - b);
+
+  let best = null;
+  for (let i = 0; i < xsSorted.length - 1; i++) {
+    for (let j = i + 1; j < xsSorted.length; j++) {
+      const x1 = xsSorted[i], x2 = xsSorted[j];
+      if (x2 - x1 <= 0) continue;
+      const blocked = [];
+      for (const [l, t, r, b] of obs) if (l < x2 && r > x1) blocked.push([t, b]);
+      blocked.sort((a, b) => a[0] - b[0]);
+      let cur = BY0;
+      const gaps = [];
+      for (const [t, b] of blocked) { if (t > cur) gaps.push([cur, Math.min(t, BY1)]); cur = Math.max(cur, b); }
+      if (cur < BY1) gaps.push([cur, BY1]);
+      for (const [g1, g2] of gaps) {
+        const h = g2 - g1, w = x2 - x1;
+        const side = Math.min(w, h);
+        if (side > 0 && (!best || side > best.side)) {
+          best = { side, cx: (x1 + x2) / 2, cy: (g1 + g2) / 2 };
+        }
+      }
+    }
+  }
+  if (!best) return;
+  const s = Math.max(0, Math.floor(best.side - 2 * M));
+  img.style.width = s + 'px';
+  img.style.height = s + 'px';
+  img.style.left = Math.round(best.cx - s / 2) + 'px';
+  img.style.top = Math.round(best.cy - s / 2) + 'px';
+}
+fitMeme();
+window.addEventListener('resize', fitMeme);
+if (document.getElementById('praise')) {
+  new ResizeObserver(fitMeme).observe(document.getElementById('praise'));
+}
+setInterval(fitMeme, 1000);
 </script>
 </body>
 </html>
