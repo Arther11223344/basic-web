@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:25 juhe-landscape -->
+<!-- ver:26 pure-black-fullscreen -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -19,8 +19,8 @@
     cursor: none;
   }
 
-  /* ---------- 光斑 bokeh（调暗至 1%） ---------- */
-  .bokeh { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .01; animation: drift 26s ease-in-out infinite alternate; }
+  /* ---------- 光斑 bokeh（已关闭 —— 纯黑背景） ---------- */
+  .bokeh { display: none; }
   .b1 { width: 340px; height: 340px; left: -80px; top: -60px;  background: #5a4fd0; }
   .b2 { width: 300px; height: 300px; right: -60px; top: 26%;  background: #8a5fd0; animation-delay: -6s; }
   .b3 { width: 380px; height: 380px; left: 12%; bottom: -120px; background: #3a3fae; animation-delay: -12s; }
