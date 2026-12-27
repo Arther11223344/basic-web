@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>每日夸夸 · 时钟</title>
-<!-- ver:28 meme-big-space -->
+<!-- ver:29 two-meme-optimal -->
 <style>
   :root { --gold: #ffd98a; }
   * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
@@ -158,7 +158,7 @@
   #alert-line.warn { color: #ffd0c6; text-shadow: 0 0 12px rgba(255,120,90,.35); }
 
   /* ---------- 角落小图（放在待办清单下方空位，不遮挡任何内容） ---------- */
-  #meme {
+  #meme, #meme2 {
     position: absolute;
     left: 64px;
     top: 620px;
@@ -226,6 +226,7 @@
   <div class="footer">愿每一天，都被温柔以待 <span class="heart">♡</span></div>
 
   <img id="meme" src="mona-lisa-muscle.jpg" alt="肌肉蒙娜丽莎">
+  <img id="meme2" src="goose-chase.webp" alt="被鹅追的男孩">
 
 <script>
 /* ================= 时钟 ================= */
@@ -503,10 +504,10 @@ loadNews();
 // 一天 48 次（30 分钟一次），控制在 50 次以内
 setInterval(loadNews, 1800000);
 
-/* ================= 蒙娜丽莎图：自动占据当前最大空位 ================= */
-function fitMeme() {
-  const img = document.getElementById('meme');
-  if (!img) return;
+/* ================= 两张小图：自动占据当前最大空位（全局最优配对） ================= */
+function fitMemes() {
+  const imgs = [document.getElementById('meme2'), document.getElementById('meme')].filter(Boolean);
+  if (!imgs.length) return;
   const vw = window.innerWidth, vh = window.innerHeight;
   const BX0 = 44, BY0 = 44, BX1 = vw - 44, BY1 = vh - 44;
   const M = 6; // 与周围内容的间距
@@ -527,7 +528,8 @@ function fitMeme() {
   obs.forEach(([l, t, r, b]) => { xs.push(l, r); });
   const xsSorted = [...new Set(xs)].sort((a, b) => a - b);
 
-  let best = null;
+  // 枚举所有空矩形，得到候选空正方形（side 已扣掉 2M 边距）
+  const cand = [];
   for (let i = 0; i < xsSorted.length - 1; i++) {
     for (let j = i + 1; j < xsSorted.length; j++) {
       const x1 = xsSorted[i], x2 = xsSorted[j];
@@ -540,27 +542,46 @@ function fitMeme() {
       for (const [t, b] of blocked) { if (t > cur) gaps.push([cur, Math.min(t, BY1)]); cur = Math.max(cur, b); }
       if (cur < BY1) gaps.push([cur, BY1]);
       for (const [g1, g2] of gaps) {
-        const h = g2 - g1, w = x2 - x1;
-        const side = Math.min(w, h);
-        if (side > 0 && (!best || side > best.side)) {
-          best = { side, cx: (x1 + x2) / 2, cy: (g1 + g2) / 2 };
-        }
+        const side = Math.min(x2 - x1, g2 - g1) - 2 * M;
+        if (side > 0) cand.push({ side: Math.floor(side), cx: (x1 + x2) / 2, cy: (g1 + g2) / 2 });
       }
     }
   }
+  cand.sort((a, b) => b.side - a.side);
+  const top = cand.slice(0, 160);
+
+  // 选「面积和最大」的两两非重叠组合
+  const overlap = (a, b) => !(a.cx + a.side / 2 <= b.cx - b.side / 2 || b.cx + b.side / 2 <= a.cx - a.side / 2 ||
+                              a.cy + a.side / 2 <= b.cy - b.side / 2 || b.cy + b.side / 2 <= a.cy - a.side / 2);
+  let best = null;
+  for (let i = 0; i < top.length; i++) {
+    for (let j = i + 1; j < top.length; j++) {
+      if (overlap(top[i], top[j])) continue;
+      const val = top[i].side * top[i].side + top[j].side * top[j].side;
+      if (!best || val > best.val) {
+        best = { val, a: top[i].side >= top[j].side ? top[i] : top[j], b: top[i].side >= top[j].side ? top[j] : top[i] };
+      }
+    }
+  }
+  if (!best && top.length) best = { a: top[0], b: null };
   if (!best) return;
-  const s = Math.max(0, Math.floor(best.side - 2 * M));
-  img.style.width = s + 'px';
-  img.style.height = s + 'px';
-  img.style.left = Math.round(best.cx - s / 2) + 'px';
-  img.style.top = Math.round(best.cy - s / 2) + 'px';
+  const slots = [best.a, best.b];   // 新图 meme2 优先拿最大的位置
+  imgs.forEach((img, k) => {
+    const s = slots[k];
+    if (!s) { img.style.display = 'none'; return; }
+    img.style.display = '';
+    img.style.width = s.side + 'px';
+    img.style.height = s.side + 'px';
+    img.style.left = Math.round(s.cx - s.side / 2) + 'px';
+    img.style.top = Math.round(s.cy - s.side / 2) + 'px';
+  });
 }
-fitMeme();
-window.addEventListener('resize', fitMeme);
+fitMemes();
+window.addEventListener('resize', fitMemes);
 if (document.getElementById('praise')) {
-  new ResizeObserver(fitMeme).observe(document.getElementById('praise'));
+  new ResizeObserver(fitMemes).observe(document.getElementById('praise'));
 }
-setInterval(fitMeme, 1000);
+setInterval(fitMemes, 1000);
 </script>
 </body>
 </html>
